@@ -118,7 +118,7 @@ class LingoApp(App):
         for code, _ in LANGS:
             with open(os.path.join(here, code + ".tsv"), encoding="utf-8") as f:
                 data[code] = [line.rstrip("\n").split("\t") for line in f]
-        return Root(data, os.path.join(self.use_data_dir, "place.txt"))
+        return Root(data, os.path.join(self.user_data_dir, "place.txt"))
         
         
 if __name__ == "__main__":
