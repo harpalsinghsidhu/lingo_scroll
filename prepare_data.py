@@ -59,5 +59,3 @@ def build(code, long_code):
         
 build("fr", "fra")
 build("es", "spa")
-
-
