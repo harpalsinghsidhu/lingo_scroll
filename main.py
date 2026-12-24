@@ -126,7 +126,7 @@ class Root(FloatLayout):
         except Exception as error:
             problem = f"Speech error: {error}"
         label = self.card.low_text
-        label.text = self.card.english + "\n\n" + (problem or "[Sent to speech engine]")
+        label.text = self.card.english + ("\n\n" + problem if problem else "")
 
 
 class LingoApp(App):
