@@ -2,6 +2,7 @@ import os
 
 from kivy.animation import Animation
 from kivy.app import App
+from kivy.clock import Clock
 from kivy.graphics import Color, Rectangle
 from kivy.metrics import dp, sp
 from kivy.uix.floatlayout import FloatLayout
@@ -17,6 +18,7 @@ class Card(FloatLayout):
     
     def __init__(self, code, text, english, is_word, **kw):
         super().__init__(**kw)
+        self.english = english
         self.code = code 
         self.top_text = Label(text=text, color=INK, bold=True, halign="center",
                               font_size=sp(44 if is_word else 28),
@@ -60,6 +62,7 @@ class Root(FloatLayout):
         self.tts = self.start_tts()
         self.card = self.make_card()
         self.add_widget(self.card)
+        self.later = Clock.schedule_once(self.speak, 1.5)  # engine needs time to start
         
     def current(self):
         pair, slot = divmod(self.step, 4)
@@ -83,6 +86,8 @@ class Root(FloatLayout):
         leave = Animation(pos_hint={"x": 0, "y": direction}, d=.22, t="out_cubic")
         leave.bind(on_complete=lambda *_: self.remove_widget(old))
         leave.start(old)
+        self.later.cancel()
+        self.later = Clock.schedule_once(self.speak, .3)
         
     def on_touch_up(self, touch):
         dy = touch.y - touch.oy
@@ -90,7 +95,7 @@ class Root(FloatLayout):
             return True
         if abs(dy) > dp(60):
             self.move(1 if dy > 0 else -1)
-        elif abs(dy) < dp(12) and abs(touch.x - touch.ox) < dp(12):
+        elif abs(dy) < dp(30) and abs(touch.x - touch.ox) < dp(30):
             self.speak()
         return True
         
@@ -99,18 +104,30 @@ class Root(FloatLayout):
             return None
         from jnius import autoclass
         activity = autoclass("org.kivy.android.PythonActivity").mActivity
-        return autoclass("android.speech.tts.TextToSpeech")(activity, None)
+        try:
+            return autoclass("android.speech.tts.TextToSpeech")(activity, None)
+        except Exception as error:
+            print("Text-to-speech failed to start:", error)
+            return None
         
-    def speak(self):
+    def speak(self, *_):
         if not self.tts:
-            return 
-        from jnius import autoclass
+            return
         code, text = self.current()[:2]
-        locale = autoclass("java.util.Locale")(code, dict(LANGS)[code])
-        self.tts.setLanguage(locale)
-        self.tts.speak(text, 0, None, "card")
-        
-        
+        problem = ""
+        try:
+            from jnius import autoclass
+            locale = autoclass("java.util.Locale")(code, dict(LANGS)[code])
+            if self.tts.setLanguage(locale) < 0:
+                problem = "Voice for this language is missing. Install it in the phone's text-to-speech settings."
+            elif self.tts.speak(text, 0, None) != 0:
+                problem = "Speech engine not ready. Tap again, or check text-to-speech settings."
+        except Exception as error:
+            problem = f"Speech error: {error}"
+        label = self.card.low_text
+        label.text = self.card.english + ("\n\n" + problem if problem else "")
+
+
 class LingoApp(App):
     def build(self):
         data = {}
@@ -123,4 +140,3 @@ class LingoApp(App):
         
 if __name__ == "__main__":
     LingoApp().run()
-    
