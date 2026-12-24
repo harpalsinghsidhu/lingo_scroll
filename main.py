@@ -112,6 +112,7 @@ class Root(FloatLayout):
         
     def speak(self, *_):
         if not self.tts:
+            self.card.low_text.text = self.card.english + "\n\n[No speech engine started]"
             return
         code, text = self.current()[:2]
         problem = ""
@@ -125,7 +126,7 @@ class Root(FloatLayout):
         except Exception as error:
             problem = f"Speech error: {error}"
         label = self.card.low_text
-        label.text = self.card.english + ("\n\n" + problem if problem else "")
+        label.text = self.card.english + "\n\n" + (problem or "[Sent to speech engine]")
 
 
 class LingoApp(App):
